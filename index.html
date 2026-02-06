@@ -1,0 +1,693 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Will you be my Valentine?</title>
+  <style>
+    :root{
+      --bg:#fff0f6;
+      --accent:#ff4d6d;
+      --muted:#6b6b6b;
+      --card:#ffffff;
+    }
+    html,body{height:100%;margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;}
+    body{
+      background: radial-gradient(circle at 10% 10%, #fff6f9, var(--bg));
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:30px;
+    }
+
+    .stage{
+      width:100%;
+      max-width:880px;
+      background:linear-gradient(180deg, rgba(255,255,255,0.75), rgba(255,255,255,0.9));
+      border-radius:16px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.08);
+      padding:36px;
+      text-align:center;
+      position:relative;
+      overflow:hidden;
+    }
+
+    h1{
+      margin:0 0 8px;
+      color:var(--accent);
+      font-size:32px;
+      letter-spacing:0.3px;
+    }
+    p.lead{
+      margin:0 0 26px;
+      color:var(--muted);
+    }
+
+    .btn-row{
+      display:flex;
+      gap:16px;
+      justify-content:center;
+      flex-wrap:wrap;
+      margin-top:8px;
+      position:relative;
+      height:64px; /* keep room for absolute no button */
+    }
+
+    button.btn{
+      padding:14px 22px;
+      border-radius:999px;
+      font-weight:600;
+      cursor:pointer;
+      border:0;
+      font-size:16px;
+      box-shadow: 0 6px 18px rgba(255,77,109,0.18);
+      transition:transform .18s ease, box-shadow .18s ease;
+      user-select:none;
+      -webkit-user-select:none;
+      touch-action:manipulation;
+      position:relative;
+      z-index:2;
+    }
+
+    button#yesBtn{
+      background:linear-gradient(180deg,var(--accent),#ff0b3d);
+      color:white;
+    }
+
+    button#noBtn{
+      background:linear-gradient(180deg,#ffffff,#ffeef3);
+      color:var(--accent);
+      border: 2px solid rgba(255,77,109,0.12);
+      /* keep in normal flow beside Yes */
+      position:relative;
+      transition: transform .12s ease, opacity .15s ease;
+    }
+
+    button:active{ transform:scale(.98); }
+
+    /* Hidden second page */
+    .romance{
+      display:none;
+      padding:18px 12px;
+      margin-top:10px;
+      text-align:left;
+      animation:fadeIn .6s ease both;
+    }
+    .romance.show{ display:block; }
+
+    .card{
+      background:var(--card);
+      border-radius:12px;
+      padding:22px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.06);
+      line-height:1.6;
+      color:#333;
+    }
+
+    .hearts{
+      position:absolute;
+      inset:0;
+      pointer-events:none;
+      overflow:hidden;
+    }
+
+    .heart{
+      position:absolute;
+      font-size:20px;
+      opacity:0;
+      animation:floatUp 3s linear infinite;
+      transform-origin:center;
+      will-change:transform,opacity;
+      text-shadow:0 2px 10px rgba(0,0,0,0.06);
+    }
+
+    @keyframes floatUp{
+      0%{ transform: translateY(0) scale(.9); opacity:0; }
+      5%{ opacity:1; }
+      100%{ transform: translateY(-260px) scale(1.1); opacity:0; }
+    }
+
+    @keyframes fadeIn{
+      from{ opacity:0; transform: translateY(8px); }
+      to{ opacity:1; transform: translateY(0); }
+    }
+
+    /* Small screens */
+    @media (max-width:420px){
+      h1{ font-size:22px; }
+      button.btn{ padding:12px 16px; font-size:15px; }
+    }
+
+    /* Respect users who prefer reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      .heart, .stage, .romance, button.btn { animation-duration: 0.001s !important; animation-iteration-count: 1 !important; transition: none !important; }
+      @keyframes floatUp { from { opacity: 1; } to { opacity: 1; } }
+    }
+    /* Floating fixed No button */
+    .floating-no{
+      position:fixed;
+      right:18px;
+      bottom:18px;
+      background:linear-gradient(180deg,#fff,#ffeef3);
+      color:var(--accent);
+      border:2px solid rgba(255,77,109,0.12);
+      border-radius:999px;
+      padding:10px 14px;
+      font-weight:700;
+      box-shadow: 0 8px 22px rgba(0,0,0,0.12);
+      z-index:1200;
+      cursor:pointer;
+      transition: transform .22s ease, box-shadow .18s ease, opacity .18s ease;
+      will-change: transform, opacity;
+      user-select:none;
+    }
+    .floating-no:active{ transform: scale(.96); }
+    @keyframes floaty { 0%{ transform: translateY(0); } 50%{ transform: translateY(-8px); } 100%{ transform: translateY(0); } }
+    .floating-no{ animation: floaty 3.6s ease-in-out infinite; }
+    /* Inline variant positioned beside the Yes button inside .btn-row */
+    .floating-no.inline{
+      position:absolute;
+      right:auto;
+      bottom:auto;
+      top:50%;
+      transform:translateY(-50%);
+      padding:8px 12px;
+      font-size:15px;
+      box-shadow: 0 8px 18px rgba(0,0,0,0.09);
+      animation: floaty 3.6s ease-in-out infinite;
+      z-index:30;
+    }
+    /* shrink while touching for clearer feedback */
+    .floating-no.touching{ transform: scale(.78) !important; transition: transform .08s ease !important; }
+    /* also allow the in-stage No button to visually shrink when touched */
+    button#noBtn.touching{ transform: scale(.78) !important; transition: transform .08s ease !important; }
+  </style>
+</head>
+<body>
+  <div class="stage" role="main" aria-labelledby="q">
+    <div id="questionArea">
+      <h1 id="q">Will you be my Valentine?</h1>
+      <p class="lead">Choose wisely ❤️</p>
+
+      <div class="btn-row" aria-hidden="false">
+        <button id="yesBtn" class="btn" aria-label="Yes, I will be your Valentine">Yes</button>
+        <button id="noBtn" class="btn" aria-label="No, I will not be your Valentine">No</button>
+        <!-- Inline floating No button placed beside the Yes button -->
+        <button id="floatingNoInline" class="floating-no inline" aria-label="No (floating inline)">No</button>
+      </div>
+    </div>
+
+    <div id="romance" class="romance" aria-hidden="true" aria-live="polite">
+      <div class="card">
+        <h2 style="color:var(--accent);margin-top:0">You made my day!</h2>
+        <p>
+          From the moment I met you, every little thing has been brighter. Your smile is my favorite sight,
+          your voice is my favorite sound, and your presence is my favorite feeling.
+          On this special day, I just want to tell you how much you mean to me.i love you puchu❤️
+        </p>
+        <p>
+          Will you let us make countless memories together — the small lazy mornings, the silly inside jokes,
+          the late-night talks and endless laughter? I want to hold your hand through every season.
+        </p>
+        <p style="font-weight:700;margin-top:18px;font-size:18px;">I love you Shalini</p>
+      </div>
+    </div>
+
+    <div class="hearts" id="hearts" aria-hidden="true"></div>
+  </div>
+
+  <script>
+    // Elements
+    const noBtn = document.getElementById('noBtn');
+    const yesBtn = document.getElementById('yesBtn');
+    const questionArea = document.getElementById('questionArea');
+    const romance = document.getElementById('romance');
+    const heartsContainer = document.getElementById('hearts');
+    const stage = document.querySelector('.stage');
+    const resetBtn = document.getElementById('resetBtn');
+
+    // Constants
+    const ESCAPE_DISTANCE = 110; // px
+    const MARGIN = 12;
+
+    // State
+    let heartIntervalId = null;
+    let mouseMoveScheduled = false;
+    let animating = false;
+    let isNoFloating = false;
+    let noPointerEnterHandler = null;
+    let noMouseOverHandler = null;
+
+    // Easing helpers
+    function easeOutCubic(t){ return 1 - Math.pow(1 - t, 3); }
+
+    // Quadratic Bézier helper
+    function quadBezier(p0, p1, p2, t) {
+      const u = 1 - t;
+      return u*u*p0 + 2*u*t*p1 + t*t*p2;
+    }
+
+    // Move the "No" button in a playful curved path with occasional teleport
+    function moveNoButton() {
+      if (animating) return; // avoid overlapping animations
+      const stageRect = stage.getBoundingClientRect();
+      const btnRect = noBtn.getBoundingClientRect();
+
+      const maxLeft = Math.max(0, stageRect.width - btnRect.width - MARGIN*2);
+      const maxTop = Math.max(0, stageRect.height - btnRect.height - MARGIN*2);
+
+      const targetLeft = Math.floor(Math.random() * maxLeft) + MARGIN;
+      const targetTop = Math.floor(Math.random() * maxTop) + MARGIN;
+
+      const currentLeft = (btnRect.left - stageRect.left);
+      const currentTop = (btnRect.top - stageRect.top);
+
+      // Small chance to do a fade-out teleport for extra mischief
+      const doTeleport = Math.random() < 0.12;
+
+      if (doTeleport) {
+        animating = true;
+        // fade out quickly
+        noBtn.style.transition = 'opacity .16s ease, transform .12s ease';
+        noBtn.style.opacity = '0';
+        noBtn.style.transform = 'scale(.8) rotate(-6deg)';
+        setTimeout(() => {
+          // instantly move
+          noBtn.style.left = targetLeft + 'px';
+          noBtn.style.top = targetTop + 'px';
+          // fade in
+          noBtn.style.opacity = '1';
+          noBtn.style.transform = 'scale(1.06) rotate(4deg)';
+          setTimeout(() => {
+            // settle
+            noBtn.style.transform = '';
+            animating = false;
+          }, 220);
+        }, 160);
+        return;
+      }
+
+      // Otherwise animate along a curved path
+      animating = true;
+      const duration = 420 + Math.random()*160; // ms
+      const startTime = performance.now();
+
+      // Control point - create an outward/upward arch to make it feel like it's dodging
+      const ctrlX = (currentLeft + targetLeft)/2 + (Math.random()*120 - 60);
+      const ctrlY = Math.min(currentTop, targetTop) - (40 + Math.random()*70);
+
+      // small arrival wobble sequence
+      function frame(now) {
+        const tRaw = (now - startTime) / duration;
+        const t = Math.min(1, tRaw);
+        const eased = easeOutCubic(t);
+
+        const x = quadBezier(currentLeft, ctrlX, targetLeft, eased);
+        const y = quadBezier(currentTop, ctrlY, targetTop, eased);
+
+        noBtn.style.left = x + 'px';
+        noBtn.style.top = y + 'px';
+
+        // slight scale during movement for liveliness
+        const scale = 1 + 0.06 * Math.sin(eased * Math.PI);
+        noBtn.style.transform = `scale(${scale})`;
+
+        if (t < 1) {
+          requestAnimationFrame(frame);
+        } else {
+          // arrival wiggle
+          noBtn.style.transition = 'transform .18s cubic-bezier(.2,.8,.2,1)';
+          noBtn.style.transform = 'scale(1.06) rotate(3deg)';
+          setTimeout(() => {
+            noBtn.style.transform = '';
+            noBtn.style.transition = '';
+            animating = false;
+          }, 180);
+        }
+      }
+      requestAnimationFrame(frame);
+    }
+
+    // Hide the No button with a small animation and accessible announcement
+    function hideNoButton() {
+      try {
+        noBtn.style.transition = 'opacity .24s ease, transform .24s ease';
+        noBtn.style.opacity = '0';
+        noBtn.style.transform = 'scale(.6) translateY(12px)';
+        setTimeout(() => {
+          noBtn.style.display = 'none';
+          noBtn.setAttribute('aria-hidden', 'true');
+          if (resetBtn) resetBtn.style.display = 'inline-block';
+
+          const status = document.createElement('div');
+          status.setAttribute('role', 'status');
+          status.setAttribute('aria-live', 'polite');
+          status.style.position = 'absolute';
+          status.style.width = '1px';
+          status.style.height = '1px';
+          status.style.margin = '-1px';
+          status.style.overflow = 'hidden';
+          status.style.clip = 'rect(0 0 0 0)';
+          status.textContent = 'No option removed.';
+          document.body.appendChild(status);
+          setTimeout(() => status.remove(), 1800);
+        }, 260);
+      } catch (err) {
+        // ignore
+      }
+    }
+
+    // Proximity escape: check cursor distance but throttle via requestAnimationFrame
+    document.addEventListener('mousemove', (e) => {
+      if (mouseMoveScheduled) return;
+      mouseMoveScheduled = true;
+      requestAnimationFrame(() => {
+        mouseMoveScheduled = false;
+        try {
+          const rect = noBtn.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2;
+          const cy = rect.top + rect.height / 2;
+          const dx = e.clientX - cx;
+          const dy = e.clientY - cy;
+          const dist = Math.hypot(dx, dy);
+          if (dist < ESCAPE_DISTANCE) moveNoButton();
+        } catch (err) {
+          // ignore if element temporarily unavailable
+        }
+      });
+    });
+
+    // Touch tracking - move button away when finger gets close
+    document.addEventListener('touchmove', (e) => {
+      const touch = e.touches[0];
+      try {
+        const rect = noBtn.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const dx = touch.clientX - cx;
+        const dy = touch.clientY - cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist < ESCAPE_DISTANCE + 50) moveNoButton();
+      } catch (err) {
+        // ignore if element temporarily unavailable
+      }
+    }, {passive: true});
+
+    // Attach pointer/touch behaviors for desktop & touch devices.
+    function attachNoButtonBehavior() {
+      // No dodge on hover initially for the in-stage button; it stays beside Yes.
+
+      // Click: hide the No button when explicitly clicked/tapped
+      noBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        hideNoButton();
+      }, {passive:false});
+
+      // touchstart: make the in-stage No button float (become dodgeable) and provide shrink feedback
+      noBtn.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        enableNoFloating();
+        noBtn.classList.add('touching');
+        try { moveNoButton(); } catch(_){}
+      }, {passive:false});
+      noBtn.addEventListener('touchend', (e) => {
+        e.preventDefault();
+        noBtn.classList.remove('touching');
+      }, {passive:false});
+      noBtn.addEventListener('touchcancel', () => {
+        noBtn.classList.remove('touching');
+      }, {passive:false});
+
+      // pointerdown: when pointer is touch, enable floating and shrink; pointerup just remove shrink
+      noBtn.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'touch') {
+          e.preventDefault();
+          enableNoFloating();
+          noBtn.classList.add('touching');
+          try { moveNoButton(); } catch(_){}
+        }
+      }, {passive:false});
+      noBtn.addEventListener('pointerup', (e) => {
+        if (e.pointerType === 'touch') {
+          e.preventDefault();
+          noBtn.classList.remove('touching');
+        }
+      }, {passive:false});
+
+      // Keyboard: allow Enter/Space to hide the button
+      noBtn.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          hideNoButton();
+        }
+      });
+
+      // Reset button: restore No button when clicked
+      if (resetBtn) {
+        resetBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          showNoButton();
+        });
+        // keyboard activation
+        resetBtn.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            showNoButton();
+          }
+        });
+      }
+
+      // Important: hovering still causes playful dodging, but explicit taps/clicks remove the No option.
+    }
+
+    // Show the No button again (restore) with animation
+    function showNoButton() {
+      try {
+        noBtn.style.display = '';
+        noBtn.setAttribute('aria-hidden', 'false');
+        // place back to sensible starting position
+        const stageRect = stage.getBoundingClientRect();
+        noBtn.style.left = Math.min(stageRect.width - noBtn.offsetWidth - 20, stageRect.width/2 + 60) + 'px';
+        noBtn.style.top = (stageRect.height/2 - noBtn.offsetHeight/2) + 'px';
+        noBtn.style.opacity = '0';
+        noBtn.style.transform = 'scale(.6) translateY(12px)';
+        // animate in
+        requestAnimationFrame(() => {
+          setTimeout(() => {
+            noBtn.style.transition = 'opacity .24s ease, transform .24s ease';
+            noBtn.style.opacity = '1';
+            noBtn.style.transform = '';
+          }, 20);
+        });
+        if (resetBtn) resetBtn.style.display = 'none';
+      } catch (err) {
+        // ignore
+      }
+    }
+
+    // Make the in-stage No button floating/dodgeable
+    function enableNoFloating(){
+      if (isNoFloating) return;
+      try {
+        const stageRect = stage.getBoundingClientRect();
+        const btnRect = noBtn.getBoundingClientRect();
+        // switch to absolute positioning inside the stage
+        noBtn.style.position = 'absolute';
+        noBtn.style.left = (btnRect.left - stageRect.left) + 'px';
+        noBtn.style.top = (btnRect.top - stageRect.top) + 'px';
+        noBtn.style.willChange = 'left, top, transform, opacity';
+
+        // Add dodge-on-hover handlers (one-time)
+        noPointerEnterHandler = () => moveNoButton();
+        noMouseOverHandler = () => moveNoButton();
+        noBtn.addEventListener('pointerenter', noPointerEnterHandler);
+        noBtn.addEventListener('mouseover', noMouseOverHandler);
+
+        isNoFloating = true;
+      } catch (err) {
+        // ignore
+      }
+    }
+
+    // Yes button reveals the love message
+    yesBtn.addEventListener('click', () => {
+      questionArea.style.transition = 'opacity .45s ease';
+      questionArea.style.opacity = '0';
+      setTimeout(() => {
+        questionArea.style.display = 'none';
+        romance.classList.add('show');
+        romance.setAttribute('aria-hidden','false');
+
+        // accessible announcement
+        const status = document.createElement('div');
+        status.setAttribute('role','status');
+        status.setAttribute('aria-live','polite');
+        status.style.position = 'absolute';
+        status.style.width = '1px';
+        status.style.height = '1px';
+        status.style.margin = '-1px';
+        status.style.overflow = 'hidden';
+        status.style.clip = 'rect(0 0 0 0)';
+        status.textContent = 'You said yes — love message revealed.';
+        document.body.appendChild(status);
+        setTimeout(()=> status.remove(),2000);
+
+        createHeartsBurst(12);
+        if (!heartIntervalId) {
+          heartIntervalId = setInterval(()=> {
+            if (document.querySelector('.romance.show')) createHeartsBurst(4);
+          }, 3000);
+        }
+      }, 480);
+    });
+
+    // Create floating hearts animation (each call just creates a burst)
+    function createHeartsBurst(count=8){
+      const w = stage.clientWidth;
+      const h = stage.clientHeight;
+      const emojis = ['❤️','💖','💕','💘'];
+      for (let i=0;i<count;i++){
+        const span = document.createElement('div');
+        span.className = 'heart';
+        span.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+        span.style.fontSize = (14 + Math.random()*28) + 'px';
+        span.style.left = (20 + Math.random()*(Math.max(0, w-40))) + 'px';
+        span.style.top = (h - 40 + Math.random()*20) + 'px';
+        span.style.opacity = String(0.4 + Math.random()*0.6);
+        span.style.animationDuration = (2.2 + Math.random()*2.2) + 's';
+        span.style.animationDelay = (Math.random()*0.4) + 's';
+        span.setAttribute('aria-hidden','true');
+        heartsContainer.appendChild(span);
+        setTimeout(()=> {
+          if (span && span.parentNode) span.remove();
+        }, 7000);
+      }
+    }
+
+    // Ensure the noBtn is inside the stage when layout ready
+    window.addEventListener('load', () => {
+      const stageRect = stage.getBoundingClientRect();
+      // Only position by left/top if the button is absolutely positioned
+      const pos = getComputedStyle(noBtn).position;
+      if (pos === 'absolute' || pos === 'fixed') {
+        noBtn.style.left = Math.min( stageRect.width - noBtn.offsetWidth - 20,  stageRect.width/2 + 60) + 'px';
+        noBtn.style.top = (stageRect.height/2 - noBtn.offsetHeight/2) + 'px';
+      }
+    });
+
+    // On resize, keep the button within bounds
+    window.addEventListener('resize', () => {
+      const stageRect = stage.getBoundingClientRect();
+      const btnRect = noBtn.getBoundingClientRect();
+      const pos = getComputedStyle(noBtn).position;
+      if (pos === 'absolute' || pos === 'fixed') {
+        let left = parseFloat(noBtn.style.left || btnRect.left - stageRect.left);
+        let top = parseFloat(noBtn.style.top || btnRect.top - stageRect.top);
+        left = Math.max(MARGIN, Math.min(stageRect.width - btnRect.width - MARGIN, left));
+        top = Math.max(MARGIN, Math.min(stageRect.height - btnRect.height - MARGIN, top));
+        noBtn.style.left = left + 'px';
+        noBtn.style.top = top + 'px';
+      }
+    });
+
+    // Clean up intervals on unload
+    window.addEventListener('beforeunload', () => {
+      if (heartIntervalId) clearInterval(heartIntervalId);
+    });
+
+    // Initialize behaviors
+    attachNoButtonBehavior();
+    // Floating fixed No button behavior
+    const floatingNo = document.getElementById('floatingNo');
+    if (floatingNo) {
+      floatingNo.addEventListener('click', (e) => {
+        e.preventDefault();
+        try { hideNoButton(); } catch (_) {}
+        floatingNo.style.display = 'none';
+      });
+      // no dodge on floating button — keep behavior simple (click hides it)
+      // touch feedback: shrink while finger is down
+      floatingNo.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        floatingNo.classList.add('touching');
+      }, {passive:false});
+      floatingNo.addEventListener('touchend', () => {
+        floatingNo.classList.remove('touching');
+      });
+      floatingNo.addEventListener('touchcancel', () => {
+        floatingNo.classList.remove('touching');
+      });
+      // pointer events for touch pointers
+      floatingNo.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'touch') floatingNo.classList.add('touching');
+      });
+      floatingNo.addEventListener('pointerup', (e) => {
+        if (e.pointerType === 'touch') floatingNo.classList.remove('touching');
+      });
+      floatingNo.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          try { hideNoButton(); } catch (_) {}
+          floatingNo.style.display = 'none';
+        }
+      });
+    }
+    // Inline floating No button (positioned beside Yes button inside the row)
+    const floatingNoInline = document.getElementById('floatingNoInline');
+    function positionFloatingNoInline(){
+      if (!floatingNoInline) return;
+      const row = document.querySelector('.btn-row');
+      if (!row) return;
+      try {
+        const yesRect = yesBtn.getBoundingClientRect();
+        const rowRect = row.getBoundingClientRect();
+        // place just to the right of the Yes button with a small gap
+        const left = (yesRect.right - rowRect.left) + 10;
+        const top = (rowRect.height / 2) - (floatingNoInline.offsetHeight / 2);
+        floatingNoInline.style.left = left + 'px';
+        floatingNoInline.style.top = top + 'px';
+      } catch (err) {
+        // ignore
+      }
+    }
+    if (floatingNoInline) {
+      window.addEventListener('load', positionFloatingNoInline);
+      window.addEventListener('resize', positionFloatingNoInline);
+      // initial position
+      positionFloatingNoInline();
+
+      floatingNoInline.addEventListener('click', (e) => {
+        e.preventDefault();
+        try { hideNoButton(); } catch (_) {}
+        floatingNoInline.style.display = 'none';
+      });
+
+      // touch/pointer feedback
+      floatingNoInline.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        floatingNoInline.classList.add('touching');
+      }, {passive:false});
+      floatingNoInline.addEventListener('touchend', () => {
+        floatingNoInline.classList.remove('touching');
+      });
+      floatingNoInline.addEventListener('touchcancel', () => {
+        floatingNoInline.classList.remove('touching');
+      });
+      floatingNoInline.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'touch') floatingNoInline.classList.add('touching');
+      });
+      floatingNoInline.addEventListener('pointerup', (e) => {
+        if (e.pointerType === 'touch') floatingNoInline.classList.remove('touching');
+      });
+      floatingNoInline.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          try { hideNoButton(); } catch (_) {}
+          floatingNoInline.style.display = 'none';
+        }
+      });
+    }
+  </script>
+  <button id="floatingNo" class="floating-no" aria-label="No (floating)">No</button>
+</body>
+</html>
